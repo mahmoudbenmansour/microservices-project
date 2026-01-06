@@ -1,0 +1,49 @@
+spring:
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              case-sensitive: false
+          routes:
+            - id: auth-service
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/auth/**
+
+            - id: trip-service
+              uri: lb://TRIP-SERVICE
+              predicates:
+                - Path=/trips/**
+              filters:
+                - JwtAuthFilter
+
+            - id: user-service
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/users/**
+              filters:
+                - JwtAuthFilter
+
+            - id: rating-service
+              uri: lb://RATING-SERVICE
+              predicates:
+                - Path=/ratings/**
+              filters:
+                - JwtAuthFilter
+
+            - id: covoiturage-booking
+              uri: lb://COVOITURAGE-BOOKING
+              predicates:
+                - Path=/bookings/**
+              filters:
+                - JwtAuthFilter
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:8761/eureka
+server:
+  port: 8762

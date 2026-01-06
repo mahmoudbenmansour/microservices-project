@@ -1,0 +1,9 @@
+server:
+  port: 8888  # default port for config server
+
+spring:
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/config

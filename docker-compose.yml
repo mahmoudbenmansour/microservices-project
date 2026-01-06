@@ -1,0 +1,150 @@
+services:
+  eureka-server:
+    build: ./eurekaServer
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    networks:
+      - devops-net
+  gateway-service:
+    build: ./gateway-service
+    container_name: gateway-service
+    ports:
+      - "8762:8762"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+    depends_on:
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    networks:
+      - devops-net
+  config-server:
+    build: ./config-server
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    networks:
+      - devops-net
+    depends_on:
+      eureka-server:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+  mysql:
+    image: mysql:8.1
+    container_name: mysql
+    restart: always
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      MYSQL_DATABASE: covoiturage_DB
+    ports:
+      - "3306:3306"
+    networks:
+      - devops-net
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  trip-service:
+    build: ./trip-service
+    container_name: trip-service
+    ports:
+      - "8081:8081"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/covoiturage_DB?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - spring.jpa.show-sql=true
+      - spring.jpa.hibernate.ddl-auto=update
+    depends_on:
+      eureka-server:
+        condition: service_started
+      gateway-service:
+        condition: service_started
+      config-server:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - devops-net
+  rating-service:
+    build: ./rating-service
+    container_name: rating-service
+    ports:
+      - "8082:8082"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/covoiturage_DB?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - spring.jpa.show-sql=true
+      - spring.jpa.hibernate.ddl-auto=update
+    depends_on:
+      eureka-server:
+        condition: service_started
+      gateway-service:
+        condition: service_started
+      config-server:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - devops-net
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "8083:8083"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/covoiturage_DB?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - spring.jpa.show-sql=true
+      - spring.jpa.hibernate.ddl-auto=update
+    depends_on:
+      eureka-server:
+        condition: service_started
+      config-server:
+        condition: service_started
+      gateway-service:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - devops-net
+  covoiturage-booking:
+    build: ./covoiturage-booking
+    container_name: covoiturage-booking
+    ports:
+      - "8084:8084"
+    environment:
+      - EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka
+      - SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/covoiturage_DB?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - spring.jpa.show-sql=true
+      - spring.jpa.hibernate.ddl-auto=update
+    depends_on:
+      eureka-server:
+        condition: service_started
+      gateway-service:
+        condition: service_started
+      config-server:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - devops-net
+
+networks:
+  devops-net:
+    driver: bridge
